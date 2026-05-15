@@ -1,0 +1,40 @@
+# Network architecture configuration.
+model:
+  name: AudioEnhancementModel
+
+  encoder:
+    in_channels: 2            # [magnitude, log_magnitude] on ERB bands
+    channels: [32, 64, 64, 96]
+    kernel_size: [3, 3]
+    stride: [1, 2]            # downsample along ERB axis only
+    activation: relu
+    norm: batch
+    causal: true
+
+  recurrent:
+    type: gru                 # gru | lstm
+    hidden_size: 256
+    num_layers: 2
+    dropout: 0.1
+    bidirectional: false      # MUST be false for causal/streaming
+
+  decoder:
+    channels: [96, 64, 64, 32]
+    kernel_size: [3, 3]
+    stride: [1, 2]
+    activation: relu
+    skip_connections: true    # U-Net skips from encoder
+
+  deep_filter_head:
+    order: 5                  # h_0 .. h_{N-1}; matches base.yaml
+    n_freqs_low: 64           # apply deep filtering only to the lowest 64 FFT bins
+    upper_band_gain: true     # use a simple gain mask for high freqs (CPU saver)
+
+  vad_head:
+    hidden_size: 32
+    dropout: 0.1
+
+  aec_postfilter:
+    in_channels: 4            # [mic_mag, far_mag, residual_mag, residual_phase_sin/cos]
+    hidden_size: 64
+    output_type: complex_mask

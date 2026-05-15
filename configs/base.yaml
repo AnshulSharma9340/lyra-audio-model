@@ -1,0 +1,38 @@
+# Base audio + STFT configuration. Shared by training and inference.
+audio:
+  sample_rate: 48000
+  frame_size_ms: 20         # 960 samples @ 48 kHz
+  hop_size_ms: 10           # 50% overlap
+  n_fft: 960
+  win_length: 960
+  hop_length: 480
+  window: hann
+
+erb:
+  n_bands: 32
+  fmin: 0.0
+  fmax: 24000.0
+
+deep_filter:
+  order: 5                  # number of complex filter taps (h_0 .. h_{N-1}) per (t,k)
+  lookahead: 0              # causal: no future frames
+
+vad:
+  enabled: true
+  hidden_size: 32
+  threshold: 0.5
+
+aec:
+  enabled: true
+  nlms:
+    filter_length: 1024
+    step_size: 0.2
+    regularization: 1.0e-6
+  postfilter:
+    hidden_size: 64
+
+paths:
+  data_root: ./data
+  manifests: ./manifests
+  runs: ./runs
+  cache: ./cache

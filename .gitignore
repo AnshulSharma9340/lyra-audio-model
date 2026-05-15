@@ -1,0 +1,82 @@
+# ── Python ───────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+.eggs/
+build/
+dist/
+.Python
+.installed.cfg
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ── Virtual envs ─────────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# ── IDE / editors ────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Test / coverage ──────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+
+# ── Datasets (downloaded or generated — too big for git) ────────────────
+data/
+data_smoke/
+data_real/
+manifests/
+manifests_smoke/
+manifests_real/
+cache/
+cache_smoke/
+cache_real/
+
+# ── Training outputs ─────────────────────────────────────────────────────
+runs/
+runs_smoke/
+runs_real/
+*.pt
+*.ckpt
+*.bin
+*.onnx
+
+# ── Inference / demo artefacts ───────────────────────────────────────────
+tests_demo/
+tests_real/
+*.wav
+*.flac
+*.mp3
+*.ogg
+# But keep the tiny example assets if we ever add some:
+!assets/**/*.wav
+
+# ── Logs ─────────────────────────────────────────────────────────────────
+*.log
+logs/
+tb/
+wandb/
+mlruns/
+
+# ── Local secrets / tooling state ────────────────────────────────────────
+.env
+.env.*
+!.env.example
+.claude/

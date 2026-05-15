@@ -1,0 +1,65 @@
+defaults:
+  - base.yaml
+  - model.yaml
+
+training:
+  run_name: df_full_v0
+  seed: 42
+  epochs: 200
+  batch_size: 32
+  num_workers: 8
+  pin_memory: true
+  grad_accum_steps: 1
+  precision: bf16             # fp32 | fp16 | bf16
+  grad_clip_norm: 5.0
+  log_every: 50
+  ckpt_every_steps: 5000
+  eval_every_epoch: 1
+
+optimizer:
+  name: adamw
+  lr: 3.0e-4
+  betas: [0.9, 0.999]
+  weight_decay: 1.0e-5
+
+scheduler:
+  name: cosine_warmup
+  warmup_steps: 4000
+  total_steps: 400000
+  min_lr_ratio: 0.05
+
+loss:
+  components:
+    - name: si_sdr
+      weight: 1.0
+    - name: asymmetric_spectral
+      weight: 0.3
+      alpha: 4.0              # extra penalty on over-suppression
+    - name: vad_bce
+      weight: 0.1
+    - name: aec_si_sdr
+      weight: 0.5
+
+data:
+  segment_length_s: 3.0
+  snr_range_db: [-5, 25]
+  rir_prob: 0.7
+  far_end_prob: 0.4           # probability of including AEC scenario
+  augmentations:
+    gain_range_db: [-6, 6]
+    pitch_shift_semitones: [-2, 2]
+    speed_perturb_range: [0.95, 1.05]
+  manifests:
+    clean: ./manifests/clean.jsonl
+    noise: ./manifests/noise.jsonl
+    rir: ./manifests/rir.jsonl
+    aec_far: ./manifests/aec_far.jsonl
+
+checkpoint:
+  dir: ./runs
+  keep_last: 3
+  resume_from: null
+
+logging:
+  backend: tensorboard        # tensorboard | wandb | both
+  wandb_project: audio-llm

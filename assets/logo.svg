@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Lyra logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"   stop-color="#070b1f"/>
+      <stop offset="100%" stop-color="#3b1655"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"   stop-color="#7dd3fc"/>
+      <stop offset="50%"  stop-color="#a78bfa"/>
+      <stop offset="100%" stop-color="#f472b6"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#bg)"/>
+  <!-- L mark -->
+  <g stroke="url(#mark)" stroke-width="14" stroke-linecap="round" fill="none">
+    <path d="M 80 60 L 80 196 L 196 196"/>
+  </g>
+  <!-- waveform under the L -->
+  <g transform="translate(0 220)" stroke="url(#mark)" stroke-width="3" fill="none" opacity="0.85">
+    <path d="M 30 0 Q 50 -16 70 0 T 110 0 T 150 0 T 190 0 T 226 0"/>
+  </g>
+  <!-- title dots -->
+  <circle cx="80"  cy="60"  r="6" fill="url(#mark)"/>
+  <circle cx="196" cy="196" r="6" fill="url(#mark)"/>
+</svg>

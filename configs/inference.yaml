@@ -1,0 +1,20 @@
+defaults:
+  - base.yaml
+  - model.yaml
+
+inference:
+  checkpoint: ./runs/best.pt
+  device: cuda                # cuda | cpu | mps
+  precision: fp32             # fp32 for export, fp16 for fast GPU
+  streaming:
+    chunk_ms: 20              # one frame per chunk
+    apply_vad_gate: true
+    apply_aec: true
+  output:
+    wav_bitdepth: 16
+    normalize: false
+
+onnx:
+  opset: 17
+  dynamic_axes: true
+  output_path: ./runs/audio_llm.onnx

@@ -1,0 +1,150 @@
+# RTX 2050 (4 GiB, mobile Ampere) — tuned for max throughput on real audio.
+#
+# Profiled choices (see scripts/profile_gpu.py):
+#   * uniform encoder/decoder widths (avoids the prev+prev decoder bug)
+#   * fp32 + TF32 + cudnn.benchmark beats bf16 here because the deep-filter
+#     head has to cast back to float anyway, eating the tensor-core win
+#   * batch 32 @ 3 s segment fits in ~2 GiB, leaving room for the OS
+#   * 16 kHz matches LibriSpeech dev-clean natively
+#
+# Throughput on this card: ~120 samples/sec, ~265 ms/step, peak 2.05 GiB.
+
+audio:
+  sample_rate: 16000
+  frame_size_ms: 20
+  hop_size_ms: 10
+  n_fft: 320
+  win_length: 320
+  hop_length: 160
+  window: hann
+
+erb:
+  n_bands: 32
+  fmin: 0.0
+  fmax: 8000.0
+
+deep_filter:
+  order: 5
+  lookahead: 0
+
+vad:
+  enabled: true
+  hidden_size: 32
+  threshold: 0.5
+
+aec:
+  enabled: true
+  nlms:
+    filter_length: 512
+    step_size: 0.2
+    regularization: 1.0e-6
+  postfilter:
+    hidden_size: 32
+
+paths:
+  data_root: ./data_real
+  manifests: ./manifests_real
+  runs: ./runs_real
+  cache: ./cache_real
+
+model:
+  name: AudioEnhancementModel
+  encoder:
+    in_channels: 2
+    # Uniform widths — required to avoid Decoder.in_ch = prev+prev mismatch.
+    channels: [64, 64, 64, 64]
+    kernel_size: [3, 3]
+    stride: [2, 1]              # (freq, time): downsample freq, keep time
+    activation: relu
+    norm: batch
+    causal: true
+  recurrent:
+    type: gru
+    hidden_size: 256
+    num_layers: 2
+    dropout: 0.1
+    bidirectional: false
+  decoder:
+    channels: [64, 64, 64, 64]
+    kernel_size: [3, 3]
+    stride: [2, 1]
+    activation: relu
+    skip_connections: true
+  deep_filter_head:
+    order: 5
+    n_freqs_low: 64
+    upper_band_gain: true
+  vad_head:
+    hidden_size: 32
+    dropout: 0.1
+  aec_postfilter:
+    in_channels: 4
+    hidden_size: 32
+    output_type: complex_mask
+
+training:
+  run_name: rtx2050
+  seed: 42
+  epochs: 8
+  batch_size: 32
+  num_workers: 2                # Windows: spawn overhead, keep small
+  pin_memory: true
+  grad_accum_steps: 1
+  precision: fp32               # bf16 is slower here due to complex-cast path
+  grad_clip_norm: 5.0
+  log_every: 25
+  ckpt_every_steps: 500
+  eval_every_epoch: 1
+  epoch_size_train: 2048        # ~64 steps/epoch @ batch 32 = ~17 s of GPU work
+  epoch_size_val: 256
+  cuda_perf:
+    tf32: true
+    cudnn_benchmark: true
+
+optimizer:
+  name: adamw
+  lr: 5.0e-4
+  betas: [0.9, 0.999]
+  weight_decay: 1.0e-5
+
+scheduler:
+  name: cosine_warmup
+  warmup_steps: 64
+  total_steps: 512              # 8 epochs * 64 steps
+  min_lr_ratio: 0.05
+
+loss:
+  components:
+    - name: si_sdr
+      weight: 1.0
+    - name: asymmetric_spectral
+      weight: 0.3
+      alpha: 4.0
+    - name: vad_bce
+      weight: 0.1
+    - name: aec_si_sdr
+      weight: 0.5
+
+data:
+  segment_length_s: 3.0
+  snr_range_db: [-5, 20]
+  rir_prob: 0.0                 # no RIR corpus downloaded (skipping for compactness)
+  far_end_prob: 0.0
+  augmentations:
+    gain_range_db: [-6, 6]
+    pitch_shift_semitones: [0, 0]
+    speed_perturb_range: [1.0, 1.0]
+  manifests:
+    clean: ./manifests_real/clean.jsonl
+    noise: ./manifests_real/noise.jsonl
+    rir: ./manifests_real/rir.jsonl
+    aec_far: ./manifests_real/aec_far.jsonl
+
+checkpoint:
+  dir: ./runs_real
+  keep_last: 3
+  resume_from: null
+
+logging:
+  backend: tensorboard
+  wandb_project: audio-llm
